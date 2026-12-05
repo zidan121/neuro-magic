@@ -42,7 +42,15 @@ let scene,camera,renderer,handLandmarker,stream,energy=100,score=0,hit=0,lastSho
 let orbs=[],bolts=[],particles=[],toastTimer,aimMarker,aimBeam;const clock=new THREE.Clock();
 function init3D(){scene=new THREE.Scene();scene.background=new THREE.Color(0x070d20);scene.fog=new THREE.Fog(0x070d20,12,34);
 camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);camera.position.set(0,1.2,8);camera.lookAt(0,0,0);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);mount.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0x9bbcff,1.5));\n// Reticle and visible guide ray show exactly where the hand is aiming.\naimMarker=new THREE.Group();\nconst reticleMat=new THREE.MeshBasicMaterial({color:0x8ff7ff,transparent:true,opacity:.95});\nconst reticleRing=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,8,48),reticleMat);aimMarker.add(reticleRing);\nconst reticleH=new THREE.Mesh(new THREE.BoxGeometry(.95,.018,.018),reticleMat);const reticleV=new THREE.Mesh(new THREE.BoxGeometry(.018,.95,.018),reticleMat);aimMarker.add(reticleH,reticleV);\nconst reticleDot=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0xffffff}));aimMarker.add(reticleDot);aimMarker.position.set(0,0,-8);scene.add(aimMarker);\naimBeam=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x65eaff,transparent:true,opacity:.38}));scene.add(aimBeam);\nconst light=new THREE.PointLight(0x6d7cff,45,30);light.position.set(0,5,5);scene.add(light);
+scene.add(new THREE.AmbientLight(0x9bbcff,1.5));
+// Reticle and visible guide ray show exactly where the hand is aiming.
+aimMarker=new THREE.Group();
+const reticleMat=new THREE.MeshBasicMaterial({color:0x8ff7ff,transparent:true,opacity:.95});
+const reticleRing=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,8,48),reticleMat);aimMarker.add(reticleRing);
+const reticleH=new THREE.Mesh(new THREE.BoxGeometry(.95,.018,.018),reticleMat);const reticleV=new THREE.Mesh(new THREE.BoxGeometry(.018,.95,.018),reticleMat);aimMarker.add(reticleH,reticleV);
+const reticleDot=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0xffffff}));aimMarker.add(reticleDot);aimMarker.position.set(0,0,-8);scene.add(aimMarker);
+aimBeam=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x65eaff,transparent:true,opacity:.38}));scene.add(aimBeam);
+const light=new THREE.PointLight(0x6d7cff,45,30);light.position.set(0,5,5);scene.add(light);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x101a35,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;scene.add(floor);
 const grid=new THREE.GridHelper(100,80,0x263d71,0x17294c);grid.position.y=-2.98;scene.add(grid);
 for(let i=0;i<70;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),new THREE.MeshBasicMaterial({color:0x6e9cff}));s.position.set((Math.random()-.5)*28,Math.random()*13-5,-Math.random()*25);scene.add(s)}
@@ -75,7 +83,10 @@ handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{model
 document.querySelector('#start').style.display='none';statusEl.textContent='Kamera aktif. Tunjukkan tanganmu!';showToast('MAGIC READY');animate();detectLoop()
 }catch(e){document.querySelector('#error').textContent='Gagal mengaktifkan kamera/model: '+e.message+'. Pastikan HTTPS, izin kamera aktif, dan koneksi internet tersedia.';btn.disabled=false;btn.textContent='COBA LAGI'}}
 function detectLoop(){if(video.currentTime!==lastVideoTime&&handLandmarker){lastVideoTime=video.currentTime;const res=handLandmarker.detectForVideo(video,performance.now()),lm=res.landmarks?.[0];drawHands(lm);
-if(lm){const g=gesture(lm);handX=(.5-lm[8].x)*2;handY=(.5-lm[8].y)*2;\n// Mirror webcam coordinates into the game world and draw a visible aiming ray.\nconst aimPoint=new THREE.Vector3(handX*5,handY*3,-8);aimMarker.position.copy(aimPoint);aimMarker.visible=true;\naimBeam.geometry.dispose();aimBeam.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,7.5),aimPoint]);aimBeam.visible=true;
+if(lm){const g=gesture(lm);handX=(.5-lm[8].x)*2;handY=(.5-lm[8].y)*2;
+// Mirror webcam coordinates into the game world and draw a visible aiming ray.
+const aimPoint=new THREE.Vector3(handX*5,handY*3,-8);aimMarker.position.copy(aimPoint);aimMarker.visible=true;
+aimBeam.geometry.dispose();aimBeam.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,7.5),aimPoint]);aimBeam.visible=true;
 if(g.open){spellEl.textContent='TELAPAK TERBUKA';statusEl.textContent='Tahan telapak terbuka untuk menembak.';castSpell()}
 else if(g.fist){spellEl.textContent='✦ MENGISI ENERGI';statusEl.textContent='Energi dipulihkan.';lastFist=Date.now();energy=Math.min(100,energy+.7);energyEl.textContent=Math.floor(energy)}
 else if(g.index){spellEl.textContent='✦ MEMBIDIK';statusEl.textContent='Arahkan telunjuk ke orb.'}
