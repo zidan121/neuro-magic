@@ -149,11 +149,12 @@ function drawLandmarks(all){handCanvas.width=video.videoWidth||640;handCanvas.he
 function aimFromHands(lm){const tip=lm[8];aimNdc.set((.5-tip.x)*2,(.5-tip.y)*2);raycaster.setFromCamera(aimNdc,camera);
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),18);const point=new THREE.Vector3();const planeHit=raycaster.ray.intersectPlane(plane,point);
  if(!planeHit)point.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction,25);
+ let best=null,bestD=Infinity;for(const o of orbs){if(!o.userData.alive)continue;const along=raycaster.ray.direction.dot(o.position.clone().sub(raycaster.ray.origin));if(along<=0)continue;const d=raycaster.ray.distanceToPoint(o.position);if(d<bestD){bestD=d;best=o}}
+ const locked=best&&bestD<1.45;if(locked)point.copy(best.position);
  aimReticle.position.copy(point);aimReticle.visible=true;
  const origin=view==='first'?camera.position.clone():player.position.clone().add(new THREE.Vector3(0,2.1,0));
  aimRay.geometry.dispose();aimRay.geometry=new THREE.BufferGeometry().setFromPoints([origin,point]);aimRay.visible=true;
- let best=null,bestD=Infinity;for(const o of orbs){if(!o.userData.alive)continue;const d=o.position.distanceTo(point);if(d<bestD){bestD=d;best=o}}
- const locked=best&&bestD<3.8;lockRing.visible=!!locked;if(locked){lockRing.position.copy(best.position);lockRing.lookAt(camera.position);$('#lock').textContent='LOCKED'}else $('#lock').textContent='NONE';
+ lockRing.visible=!!locked;if(locked){lockRing.position.copy(best.position);lockRing.lookAt(camera.position);$('#lock').textContent='LOCKED'}else $('#lock').textContent='NONE';
  return{point,target:locked?best:null,locked};
 }
 function shoot(aim){if(Date.now()-lastShot<700||energy<10)return;lastShot=Date.now();energy=Math.max(0,energy-10);$('#energy').textContent=Math.round(energy)+'%';
