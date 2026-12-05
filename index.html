@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEURO MAGIC — Hand Tracking Arena</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif}*{box-sizing:border-box}
+body{margin:0;background:#070b18;color:#eef2ff;overflow:hidden}#game{position:fixed;inset:0}
+canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
+.top,.bottom{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.bottom{align-items:end}
+.panel{background:#0b1226df;border:1px solid #33456d;border-radius:14px;padding:12px 15px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0006}
+h1{font-size:17px;letter-spacing:.16em;margin:0 0 5px;color:#9bdcff}.muted{color:#a9b8d7;font-size:12px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}.stat{min-width:70px}.stat b{display:block;font-size:20px}
+#status{font-size:13px;color:#9be7ff}#spell{font-size:20px;font-weight:800;color:#d8c4ff}
+#cameraBox{width:190px;position:relative;overflow:hidden;padding:6px}#video{width:100%;border-radius:9px;transform:scaleX(-1);display:block}
+#handCanvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:scaleX(-1);pointer-events:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#17264aee,#050814f5);z-index:5}
+.startCard{width:min(560px,calc(100% - 30px));padding:28px;border:1px solid #48618f;background:#0b1429;border-radius:22px;box-shadow:0 20px 80px #000b}
+.startCard h2{margin:0 0 8px;font-size:28px}.startCard p,.startCard li{color:#bdc9e3;line-height:1.55}
+button{border:0;border-radius:12px;padding:13px 19px;background:linear-gradient(100deg,#4c8dff,#9c5cff);color:white;font-weight:800;font-size:15px;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.hint{font-size:12px;color:#8fa4cc}#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(25px,5vw,54px);font-weight:900;text-shadow:0 4px 24px #000;pointer-events:none;opacity:0;transition:opacity .15s}
+@media(max-width:650px){#cameraBox{width:120px}.panel{padding:9px}.stats{gap:8px}.stat b{font-size:16px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="hud">
+<div class="top"><div class="panel"><h1>NEURO MAGIC</h1><div class="muted">HAND-TRACKING ARENA</div>
+<div class="stats"><div class="stat"><span class="muted">ENERGI</span><b id="energy">100</b></div><div class="stat"><span class="muted">SKOR</span><b id="score">0</b></div><div class="stat"><span class="muted">TARGET</span><b id="target">0 / 10</b></div></div></div>
+<div class="panel" id="cameraBox"><video id="video" autoplay playsinline muted></video><canvas id="handCanvas"></canvas><div class="muted" style="padding:5px 2px 0">KAMERA PEMAIN</div></div></div>
+<div class="bottom"><div class="panel" style="max-width:480px"><div id="spell">SIAPKAN TANGANMU</div><div id="status">Aktifkan kamera untuk mulai bermain.</div><div class="hint" style="margin-top:6px">Telapak terbuka: tembak · Kepal: isi energi · Telunjuk: bidik</div></div><div class="panel muted">NEURO CLOUD · BETA</div></div>
+</div><div id="toast"></div>
+<div id="start"><div class="startCard"><div class="muted" style="letter-spacing:.2em">BROWSER GAME · WEBCAM CONTROL</div>
+<h2>NEURO <span style="color:#9b8cff">MAGIC</span></h2><p>Gunakan gerakan tangan untuk menembakkan sihir ke orb yang muncul di arena.</p>
+<ul><li><b>Telapak terbuka</b> — tembak bola sihir.</li><li><b>Kepalkan tangan</b> — pulihkan energi.</li><li><b>Telunjuk terangkat</b> — bidik dengan menggerakkan tangan.</li></ul>
+<button id="begin">AKTIFKAN KAMERA & MULAI</button><p class="hint">Gunakan Chrome/Edge, izinkan kamera, dan buka melalui HTTPS atau localhost.</p><div id="error" class="hint" style="color:#ff9caa;margin-top:10px"></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { HandLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const mount=document.querySelector('#game'),video=document.querySelector('#video'),handCanvas=document.querySelector('#handCanvas'),ctx=handCanvas.getContext('2d');
+const statusEl=document.querySelector('#status'),spellEl=document.querySelector('#spell'),energyEl=document.querySelector('#energy'),scoreEl=document.querySelector('#score'),targetEl=document.querySelector('#target'),toast=document.querySelector('#toast');
+let scene,camera,renderer,handLandmarker,stream,energy=100,score=0,hit=0,lastShot=0,lastFist=0,handX=0,handY=0,lastVideoTime=-1,gameOver=false;
+let orbs=[],bolts=[],particles=[],toastTimer;const clock=new THREE.Clock();
+function init3D(){scene=new THREE.Scene();scene.background=new THREE.Color(0x070d20);scene.fog=new THREE.Fog(0x070d20,12,34);
+camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);camera.position.set(0,1.2,8);camera.lookAt(0,0,0);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);mount.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0x9bbcff,1.5));const light=new THREE.PointLight(0x6d7cff,45,30);light.position.set(0,5,5);scene.add(light);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x101a35,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;scene.add(floor);
+const grid=new THREE.GridHelper(100,80,0x263d71,0x17294c);grid.position.y=-2.98;scene.add(grid);
+for(let i=0;i<70;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),new THREE.MeshBasicMaterial({color:0x6e9cff}));s.position.set((Math.random()-.5)*28,Math.random()*13-5,-Math.random()*25);scene.add(s)}
+for(let i=0;i<10;i++)spawnOrb();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})}
+function spawnOrb(){const colors=[0x48dfff,0xb56cff,0xff8b52,0x75ffbd],color=colors[Math.floor(Math.random()*colors.length)],g=new THREE.Group();
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,2),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4,metalness:.2,roughness:.25}));
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.035,8,48),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2.5;g.add(core,ring);
+g.position.set((Math.random()-.5)*9,(Math.random()-.5)*4,-4-Math.random()*8);g.userData={ring,phase:Math.random()*6.2,alive:true};scene.add(g);orbs.push(g)}
+function burst(pos,color=0x9b7cff,count=18){for(let i=0;i<count;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color}));m.position.copy(pos);m.userData.v=new THREE.Vector3((Math.random()-.5)*.16,(Math.random()-.5)*.16,(Math.random()-.5)*.16);m.userData.life=1;scene.add(m);particles.push(m)}}
+function castSpell(){if(Date.now()-lastShot<650||energy<12||gameOver)return;lastShot=Date.now();energy-=12;energyEl.textContent=Math.floor(energy);
+const start=new THREE.Vector3(handX*5,handY*3,5.5),target=new THREE.Vector3(handX*5,handY*3,-8),mesh=new THREE.Mesh(new THREE.SphereGeometry(.16,12,12),new THREE.MeshBasicMaterial({color:0x7be7ff}));
+mesh.position.copy(start);scene.add(mesh);bolts.push({mesh,dir:target.sub(start).normalize(),life:0});spellEl.textContent='✦ ARCANE BLAST';statusEl.textContent='Sihir ditembakkan!'}
+function showToast(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,650)}
+function updateGame(dt){orbs.forEach(o=>{o.userData.phase+=dt*1.5;o.position.y+=Math.sin(o.userData.phase)*dt*.35;o.rotation.y+=dt*.7;o.userData.ring.rotation.z+=dt});
+bolts=bolts.filter(b=>{b.mesh.position.addScaledVector(b.dir,dt*20);b.life+=dt;for(const o of orbs){if(o.userData.alive&&b.mesh.position.distanceTo(o.position)<.75){o.userData.alive=false;burst(o.position,0x76eaff,25);scene.remove(o);score+=10;hit++;scoreEl.textContent=score;targetEl.textContent=hit+' / 10';showToast('+10');if(hit>=10){gameOver=true;showToast('ARENA SELESAI!');spellEl.textContent='KAMU MENANG!'}else setTimeout(spawnOrb,450);scene.remove(b.mesh);return false}}
+if(b.life>1.2){scene.remove(b.mesh);return false}return true});
+particles=particles.filter(p=>{p.position.add(p.userData.v);p.userData.life-=dt*1.8;if(p.userData.life<=0){scene.remove(p);return false}p.scale.setScalar(p.userData.life);return true});
+if(energy<100&&Date.now()-lastFist>1000){energy=Math.min(100,energy+dt*2);energyEl.textContent=Math.floor(energy)}}
+function animate(){requestAnimationFrame(animate);updateGame(Math.min(clock.getDelta(),.04));renderer.render(scene,camera)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function gesture(lm){const wrist=lm[0],tips=[8,12,16,20],pips=[6,10,14,18],ext=tips.map((t,i)=>dist(lm[t],wrist)>dist(lm[pips[i]],wrist)*1.12);return{fist:ext.every(v=>!v),open:ext.every(Boolean),index:ext[0]&&!ext[1]&&!ext[2]&&!ext[3]}}
+function drawHands(lm){handCanvas.width=video.videoWidth||640;handCanvas.height=video.videoHeight||480;ctx.clearRect(0,0,handCanvas.width,handCanvas.height);if(!lm)return;
+const links=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];ctx.lineWidth=4;ctx.strokeStyle='#73e8ff';ctx.fillStyle='#fff';
+for(const chain of links){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*handCanvas.width,p.y*handCanvas.height):ctx.moveTo(p.x*handCanvas.width,p.y*handCanvas.height)});ctx.stroke()}
+lm.forEach(p=>{ctx.beginPath();ctx.arc(p.x*handCanvas.width,p.y*handCanvas.height,5,0,Math.PI*2);ctx.fill()})}
+async function startCamera(){const btn=document.querySelector('#begin');btn.disabled=true;btn.textContent='MEMUAT MODEL...';try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();
+const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
+document.querySelector('#start').style.display='none';statusEl.textContent='Kamera aktif. Tunjukkan tanganmu!';showToast('MAGIC READY');animate();detectLoop()
+}catch(e){document.querySelector('#error').textContent='Gagal mengaktifkan kamera/model: '+e.message+'. Pastikan HTTPS, izin kamera aktif, dan koneksi internet tersedia.';btn.disabled=false;btn.textContent='COBA LAGI'}}
+function detectLoop(){if(video.currentTime!==lastVideoTime&&handLandmarker){lastVideoTime=video.currentTime;const res=handLandmarker.detectForVideo(video,performance.now()),lm=res.landmarks?.[0];drawHands(lm);
+if(lm){const g=gesture(lm);handX=(.5-lm[8].x)*2;handY=(.5-lm[8].y)*2;
+if(g.open){spellEl.textContent='TELAPAK TERBUKA';statusEl.textContent='Tahan telapak terbuka untuk menembak.';castSpell()}
+else if(g.fist){spellEl.textContent='✦ MENGISI ENERGI';statusEl.textContent='Energi dipulihkan.';lastFist=Date.now();energy=Math.min(100,energy+.7);energyEl.textContent=Math.floor(energy)}
+else if(g.index){spellEl.textContent='✦ MEMBIDIK';statusEl.textContent='Arahkan telunjuk ke orb.'}
+else{spellEl.textContent='GERAKKAN TANGAN';statusEl.textContent='Buka telapak untuk menembakkan sihir.'}}
+else{spellEl.textContent='TANGAN TIDAK TERDETEKSI';statusEl.textContent='Posisikan satu tangan di depan kamera.'}}
+requestAnimationFrame(detectLoop)}
+document.querySelector('#begin').addEventListener('click',startCamera);init3D();
+</script></body></html>
