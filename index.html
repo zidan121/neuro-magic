@@ -2,96 +2,203 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEURO MAGIC — Hand Tracking Arena</title>
+<title>NEURO IRON SUIT — Hand Controlled Armor Simulator</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif}*{box-sizing:border-box}
-body{margin:0;background:#070b18;color:#eef2ff;overflow:hidden}#game{position:fixed;inset:0}
-canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
-.top,.bottom{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.bottom{align-items:end}
-.panel{background:#0b1226df;border:1px solid #33456d;border-radius:14px;padding:12px 15px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0006}
-h1{font-size:17px;letter-spacing:.16em;margin:0 0 5px;color:#9bdcff}.muted{color:#a9b8d7;font-size:12px}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}.stat{min-width:70px}.stat b{display:block;font-size:20px}
-#status{font-size:13px;color:#9be7ff}#spell{font-size:20px;font-weight:800;color:#d8c4ff}
-#cameraBox{width:190px;position:relative;overflow:hidden;padding:6px}#video{width:100%;border-radius:9px;transform:scaleX(-1);display:block}
-#handCanvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:scaleX(-1);pointer-events:none}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#17264aee,#050814f5);z-index:5}
-.startCard{width:min(560px,calc(100% - 30px));padding:28px;border:1px solid #48618f;background:#0b1429;border-radius:22px;box-shadow:0 20px 80px #000b}
-.startCard h2{margin:0 0 8px;font-size:28px}.startCard p,.startCard li{color:#bdc9e3;line-height:1.55}
-button{border:0;border-radius:12px;padding:13px 19px;background:linear-gradient(100deg,#4c8dff,#9c5cff);color:white;font-weight:800;font-size:15px;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}.hint{font-size:12px;color:#8fa4cc}#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(25px,5vw,54px);font-weight:900;text-shadow:0 4px 24px #000;pointer-events:none;opacity:0;transition:opacity .15s}
-@media(max-width:650px){#cameraBox{width:120px}.panel{padding:9px}.stats{gap:8px}.stat b{font-size:16px}}
+:root{color-scheme:dark;font-family:Inter,Segoe UI,system-ui,sans-serif}*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#030711;color:#eaf5ff}#game{position:fixed;inset:0}
+#game canvas{display:block}
+#hud{position:fixed;inset:0;padding:16px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.bottom{align-items:flex-end}
+.panel{background:linear-gradient(135deg,#081629e8,#07101fe8);border:1px solid #3a6687;border-radius:12px;padding:11px 14px;box-shadow:0 8px 28px #0008;backdrop-filter:blur(9px)}
+.brand{font-size:17px;letter-spacing:.19em;font-weight:900;color:#f0c875}.sub{font-size:10px;letter-spacing:.2em;color:#78c9e8;margin-top:3px}
+.metrics{display:flex;gap:18px;margin-top:10px}.metric span{display:block;color:#82a9bf;font-size:9px;letter-spacing:.15em}.metric b{font-size:19px;color:#fff}
+#camBox{width:190px;position:relative;padding:6px}#video{width:100%;display:block;border-radius:7px;transform:scaleX(-1)}#handCanvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:scaleX(-1)}
+#camLabel{font-size:9px;color:#85c7dc;letter-spacing:.15em;padding:5px 2px 0}
+#readout{max-width:420px;min-width:280px}#mode{font-size:19px;font-weight:900;color:#f2cb79;letter-spacing:.08em}#status{font-size:12px;color:#a7d9ed;margin-top:4px}
+#help{font-size:10px;color:#789bb1;margin-top:7px;line-height:1.5}
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#173a56ed,#020610fa)}
+.card{width:min(590px,calc(100% - 28px));background:#071426;border:1px solid #47748e;border-radius:18px;padding:26px;box-shadow:0 20px 90px #000b}
+.card h2{font-size:28px;margin:4px 0;color:#f4d28c;letter-spacing:.08em}.card p,.card li{color:#bdd4e2;font-size:13px;line-height:1.55}
+button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius:8px;background:linear-gradient(110deg,#a86b32,#e4bd6b);color:#101820;font-weight:900;padding:10px 13px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}.controls button{font-size:10px;padding:8px 10px;background:#0b2033;color:#ccecff;border-color:#47748e}
+.controls button.active{background:#d5aa5d;color:#101820;border-color:#f4d28c}
+#toast{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(22px,4vw,42px);letter-spacing:.12em;color:#a8f4ff;text-shadow:0 0 22px #29dfff;opacity:0;pointer-events:none;transition:opacity .15s}
+#reticleHelp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;color:#a5eaff;letter-spacing:.15em;text-shadow:0 0 8px #00bfff}
+.small{font-size:10px;color:#789bb1}
+@media(max-width:650px){#hud{padding:8px}.panel{padding:8px}.metrics{gap:8px}.metric b{font-size:15px}#camBox{width:118px}#readout{min-width:0;max-width:65vw}#mode{font-size:15px}}
 </style>
 </head>
 <body>
-<div id="game"></div><div id="hud">
-<div class="top"><div class="panel"><h1>NEURO MAGIC</h1><div class="muted">HAND-TRACKING ARENA</div>
-<div class="stats"><div class="stat"><span class="muted">ENERGI</span><b id="energy">100</b></div><div class="stat"><span class="muted">SKOR</span><b id="score">0</b></div><div class="stat"><span class="muted">TARGET</span><b id="target">0 / 10</b></div></div></div>
-<div class="panel" id="cameraBox"><video id="video" autoplay playsinline muted></video><canvas id="handCanvas"></canvas><div class="muted" style="padding:5px 2px 0">KAMERA PEMAIN</div></div></div>
-<div class="bottom"><div class="panel" style="max-width:480px"><div id="spell">SIAPKAN TANGANMU</div><div id="status">Aktifkan kamera untuk mulai bermain.</div><div class="hint" style="margin-top:6px">Telapak terbuka: tembak · Kepal: isi energi · Telunjuk: bidik</div></div><div class="panel muted">NEURO CLOUD · BETA</div></div>
-</div><div id="toast"></div>
-<div id="start"><div class="startCard"><div class="muted" style="letter-spacing:.2em">BROWSER GAME · WEBCAM CONTROL</div>
-<h2>NEURO <span style="color:#9b8cff">MAGIC</span></h2><p>Gunakan gerakan tangan untuk menembakkan sihir ke orb yang muncul di arena.</p>
-<ul><li><b>Telapak terbuka</b> — tembak bola sihir.</li><li><b>Kepalkan tangan</b> — pulihkan energi.</li><li><b>Telunjuk terangkat</b> — bidik dengan menggerakkan tangan.</li></ul>
-<button id="begin">AKTIFKAN KAMERA & MULAI</button><p class="hint">Gunakan Chrome/Edge, izinkan kamera, dan buka melalui HTTPS atau localhost.</p><div id="error" class="hint" style="color:#ff9caa;margin-top:10px"></div></div></div>
+<div id="game"></div>
+<div id="hud">
+ <div class="row">
+  <div class="panel">
+   <div class="brand">NEURO IRON SUIT</div><div class="sub">TACTICAL ARMOR INTERFACE // MK-I</div>
+   <div class="metrics">
+    <div class="metric"><span>ARMOR</span><b id="armor">100%</b></div>
+    <div class="metric"><span>ENERGY</span><b id="energy">100%</b></div>
+    <div class="metric"><span>LOCK</span><b id="lock">NONE</b></div>
+    <div class="metric"><span>THREATS</span><b id="score">0</b></div>
+   </div>
+  </div>
+  <div class="panel" id="camBox"><video id="video" autoplay playsinline muted></video><canvas id="handCanvas"></canvas><div id="camLabel">BIOMETRIC HAND TRACKING</div></div>
+ </div>
+ <div class="row bottom">
+  <div class="panel" id="readout"><div id="mode">SYSTEM STANDBY</div><div id="status">Aktifkan kamera, lalu tunjukkan tangan ke webcam.</div><div id="help">TELAPAK TERBUKA: REPULSOR · TELUNJUK: TARGET LOCK · KEPALAN: CHARGE · DUA TANGAN TERANGKAT: FLIGHT MODE</div></div>
+  <div class="panel"><div class="sub">VIEW / SUIT SYSTEM</div><div class="controls" style="margin-top:7px"><button id="firstBtn" class="active">FIRST PERSON</button><button id="thirdBtn">THIRD PERSON</button><button id="resetBtn">RESET SUIT</button></div><div class="small" style="margin-top:6px;text-align:right">NEURO LABS · SIMULATION BUILD</div></div>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="start"><div class="card">
+ <div class="sub">WEBCAM CONTROLLED 3D EXPERIENCE</div><h2>NEURO IRON SUIT</h2>
+ <p>Kenakan armor futuristik dan kendalikan repulsor menggunakan gerakan tangan. Versi ini memakai model armor 3D prosedural dan lingkungan kota sci-fi.</p>
+ <ul><li><b>Telunjuk saja:</b> arahkan tangan untuk mengunci target.</li><li><b>Telapak terbuka:</b> tembak repulsor dari telapak.</li><li><b>Kepalan:</b> isi ulang energi.</li><li><b>Dua tangan terbuka dan terangkat:</b> aktifkan flight mode. Naik/turun dengan mengubah tinggi kedua tangan; miringkan tangan kiri/kanan untuk mengarahkan.</li></ul>
+ <button id="startBtn">AKTIFKAN KAMERA & MASUK ARMOR</button>
+ <p class="small">Chrome/Edge + webcam diperlukan. Kamera diproses di browser; video tidak dikirim ke server. Model AI dimuat dari CDN saat mulai.</p><div id="error" class="small" style="color:#ff9b9b"></div>
+ </div></div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { HandLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const mount=document.querySelector('#game'),video=document.querySelector('#video'),handCanvas=document.querySelector('#handCanvas'),ctx=handCanvas.getContext('2d');
-const statusEl=document.querySelector('#status'),spellEl=document.querySelector('#spell'),energyEl=document.querySelector('#energy'),scoreEl=document.querySelector('#score'),targetEl=document.querySelector('#target'),toast=document.querySelector('#toast');
-let scene,camera,renderer,handLandmarker,stream,energy=100,score=0,hit=0,lastShot=0,lastFist=0,handX=0,handY=0,lastVideoTime=-1,gameOver=false;
-let orbs=[],bolts=[],particles=[],toastTimer,aimMarker,aimBeam;const clock=new THREE.Clock();
-function init3D(){scene=new THREE.Scene();scene.background=new THREE.Color(0x070d20);scene.fog=new THREE.Fog(0x070d20,12,34);
-camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);camera.position.set(0,1.2,8);camera.lookAt(0,0,0);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);mount.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0x9bbcff,1.5));
-// Reticle and visible guide ray show exactly where the hand is aiming.
-aimMarker=new THREE.Group();
-const reticleMat=new THREE.MeshBasicMaterial({color:0x8ff7ff,transparent:true,opacity:.95});
-const reticleRing=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,8,48),reticleMat);aimMarker.add(reticleRing);
-const reticleH=new THREE.Mesh(new THREE.BoxGeometry(.95,.018,.018),reticleMat);const reticleV=new THREE.Mesh(new THREE.BoxGeometry(.018,.95,.018),reticleMat);aimMarker.add(reticleH,reticleV);
-const reticleDot=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0xffffff}));aimMarker.add(reticleDot);aimMarker.position.set(0,0,-8);scene.add(aimMarker);
-aimBeam=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x65eaff,transparent:true,opacity:.38}));scene.add(aimBeam);
-const light=new THREE.PointLight(0x6d7cff,45,30);light.position.set(0,5,5);scene.add(light);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x101a35,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;scene.add(floor);
-const grid=new THREE.GridHelper(100,80,0x263d71,0x17294c);grid.position.y=-2.98;scene.add(grid);
-for(let i=0;i<70;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),new THREE.MeshBasicMaterial({color:0x6e9cff}));s.position.set((Math.random()-.5)*28,Math.random()*13-5,-Math.random()*25);scene.add(s)}
-for(let i=0;i<10;i++)spawnOrb();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})}
-function spawnOrb(){const colors=[0x48dfff,0xb56cff,0xff8b52,0x75ffbd],color=colors[Math.floor(Math.random()*colors.length)],g=new THREE.Group();
-const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,2),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4,metalness:.2,roughness:.25}));
-const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.035,8,48),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2.5;g.add(core,ring);
-g.position.set((Math.random()-.5)*9,(Math.random()-.5)*4,-4-Math.random()*8);g.userData={ring,phase:Math.random()*6.2,alive:true};scene.add(g);orbs.push(g)}
-function burst(pos,color=0x9b7cff,count=18){for(let i=0;i<count;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color}));m.position.copy(pos);m.userData.v=new THREE.Vector3((Math.random()-.5)*.16,(Math.random()-.5)*.16,(Math.random()-.5)*.16);m.userData.life=1;scene.add(m);particles.push(m)}}
-function castSpell(){if(Date.now()-lastShot<650||energy<12||gameOver)return;lastShot=Date.now();energy-=12;energyEl.textContent=Math.floor(energy);
-const start=new THREE.Vector3(handX*5,handY*3,5.5),target=new THREE.Vector3(handX*5,handY*3,-8),mesh=new THREE.Mesh(new THREE.SphereGeometry(.16,12,12),new THREE.MeshBasicMaterial({color:0x7be7ff}));
-mesh.position.copy(start);scene.add(mesh);bolts.push({mesh,dir:target.sub(start).normalize(),life:0});spellEl.textContent='✦ ARCANE BLAST';statusEl.textContent='Sihir ditembakkan!'}
-function showToast(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,650)}
-function updateGame(dt){orbs.forEach(o=>{o.userData.phase+=dt*1.5;o.position.y+=Math.sin(o.userData.phase)*dt*.35;o.rotation.y+=dt*.7;o.userData.ring.rotation.z+=dt});
-bolts=bolts.filter(b=>{b.mesh.position.addScaledVector(b.dir,dt*20);b.life+=dt;for(const o of orbs){if(o.userData.alive&&b.mesh.position.distanceTo(o.position)<.75){o.userData.alive=false;burst(o.position,0x76eaff,25);scene.remove(o);score+=10;hit++;scoreEl.textContent=score;targetEl.textContent=hit+' / 10';showToast('+10');if(hit>=10){gameOver=true;showToast('ARENA SELESAI!');spellEl.textContent='KAMU MENANG!'}else setTimeout(spawnOrb,450);scene.remove(b.mesh);return false}}
-if(b.life>1.2){scene.remove(b.mesh);return false}return true});
-particles=particles.filter(p=>{p.position.add(p.userData.v);p.userData.life-=dt*1.8;if(p.userData.life<=0){scene.remove(p);return false}p.scale.setScalar(p.userData.life);return true});
-if(energy<100&&Date.now()-lastFist>1000){energy=Math.min(100,energy+dt*2);energyEl.textContent=Math.floor(energy)}}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);updateGame(dt);if(aimMarker){aimMarker.rotation.z+=dt*.35;aimMarker.scale.setScalar(1+Math.sin(performance.now()*.006)*.06)}renderer.render(scene,camera)}
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function gesture(lm){const wrist=lm[0],tips=[8,12,16,20],pips=[6,10,14,18],ext=tips.map((t,i)=>dist(lm[t],wrist)>dist(lm[pips[i]],wrist)*1.12);return{fist:ext.every(v=>!v),open:ext.every(Boolean),index:ext[0]&&!ext[1]&&!ext[2]&&!ext[3]}}
-function drawHands(lm){handCanvas.width=video.videoWidth||640;handCanvas.height=video.videoHeight||480;ctx.clearRect(0,0,handCanvas.width,handCanvas.height);if(!lm)return;
-const links=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];ctx.lineWidth=4;ctx.strokeStyle='#73e8ff';ctx.fillStyle='#fff';
-for(const chain of links){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*handCanvas.width,p.y*handCanvas.height):ctx.moveTo(p.x*handCanvas.width,p.y*handCanvas.height)});ctx.stroke()}
-lm.forEach(p=>{ctx.beginPath();ctx.arc(p.x*handCanvas.width,p.y*handCanvas.height,5,0,Math.PI*2);ctx.fill()})}
-async function startCamera(){const btn=document.querySelector('#begin');btn.disabled=true;btn.textContent='MEMUAT MODEL...';try{
-stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();
-const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
-document.querySelector('#start').style.display='none';statusEl.textContent='Kamera aktif. Tunjukkan tanganmu!';showToast('MAGIC READY');animate();detectLoop()
-}catch(e){document.querySelector('#error').textContent='Gagal mengaktifkan kamera/model: '+e.message+'. Pastikan HTTPS, izin kamera aktif, dan koneksi internet tersedia.';btn.disabled=false;btn.textContent='COBA LAGI'}}
-function detectLoop(){if(video.currentTime!==lastVideoTime&&handLandmarker){lastVideoTime=video.currentTime;const res=handLandmarker.detectForVideo(video,performance.now()),lm=res.landmarks?.[0];drawHands(lm);
-if(lm){const g=gesture(lm);handX=(.5-lm[8].x)*2;handY=(.5-lm[8].y)*2;
-// Mirror webcam coordinates into the game world and draw a visible aiming ray.
-const aimPoint=new THREE.Vector3(handX*5,handY*3,-8);aimMarker.position.copy(aimPoint);aimMarker.visible=true;
-aimBeam.geometry.dispose();aimBeam.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,7.5),aimPoint]);aimBeam.visible=true;
-if(g.open){spellEl.textContent='TELAPAK TERBUKA';statusEl.textContent='Tahan telapak terbuka untuk menembak.';castSpell()}
-else if(g.fist){spellEl.textContent='✦ MENGISI ENERGI';statusEl.textContent='Energi dipulihkan.';lastFist=Date.now();energy=Math.min(100,energy+.7);energyEl.textContent=Math.floor(energy)}
-else if(g.index){spellEl.textContent='✦ MEMBIDIK';statusEl.textContent='Arahkan telunjuk ke orb.'}
-else{spellEl.textContent='GERAKKAN TANGAN';statusEl.textContent='Buka telapak untuk menembakkan sihir.'}}
-else{if(aimMarker)aimMarker.visible=false;if(aimBeam)aimBeam.visible=false;spellEl.textContent='TANGAN TIDAK TERDETEKSI';statusEl.textContent='Posisikan satu tangan di depan kamera.'}}
-requestAnimationFrame(detectLoop)}
-document.querySelector('#begin').addEventListener('click',startCamera);init3D();
-</script></body></html>
+import {HandLandmarker,FilesetResolver} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const $=s=>document.querySelector(s);
+const video=$('#video'),handCanvas=$('#handCanvas'),ctx=handCanvas.getContext('2d');
+let scene,camera,renderer,landmarker,clock=new THREE.Clock(),player,suit,helmet,arcReactor,firstPersonRig,aimReticle,lockRing,aimRay;
+let orbs=[],shots=[],effects=[],hands=[],view='first',energy=100,armor=100,score=0,flight=false,lastShot=0,lastCharge=0,lastVideo=-1,toastTimer;
+const raycaster=new THREE.Raycaster(),aimNdc=new THREE.Vector2(0,0),tmpV=new THREE.Vector3();
+const modeEl=$('#mode'),statusEl=$('#status');
+function toast(t){$('#toast').textContent=t;$('#toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').style.opacity=0,850)}
+function mat(color,metalness=.65,roughness=.28,emissive=0){return new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?1.1:0})}
+function addMesh(parent,geo,material,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);parent.add(m);return m}
+function makeSuit(){
+ suit=new THREE.Group();scene.add(suit);
+ const red=mat(0x8e1d20,.82,.24),gold=mat(0xd9a94e,.82,.2),dark=mat(0x17232e,.8,.32),glow=new THREE.MeshStandardMaterial({color:0x9cf7ff,emissive:0x21cfff,emissiveIntensity:2.4,metalness:.25,roughness:.18});
+ // torso and armored chest
+ addMesh(suit,new THREE.CylinderGeometry(.62,.78,1.45,8),red,[0,1.35,0],[1,1,0.55]);
+ addMesh(suit,new THREE.BoxGeometry(1.15,.7,.22),gold,[0,1.48,-.32]);
+ arcReactor=addMesh(suit,new THREE.CylinderGeometry(.22,.22,.08,32),glow,[0,1.55,-.47]);arcReactor.rotation.x=Math.PI/2;
+ // neck and helmet
+ addMesh(suit,new THREE.CylinderGeometry(.22,.25,.28,12),dark,[0,2.18,0]);
+ helmet=new THREE.Group();suit.add(helmet);addMesh(helmet,new THREE.SphereGeometry(.48,24,18),gold,[0,2.65,0],[.9,1.08,.85]);
+ addMesh(helmet,new THREE.BoxGeometry(.65,.2,.08),red,[0,2.54,-.39]);
+ const visor=addMesh(helmet,new THREE.BoxGeometry(.57,.085,.055),glow,[0,2.76,-.405]);
+ addMesh(helmet,new THREE.BoxGeometry(.18,.12,.07),gold,[0,2.38,-.36]);
+ // shoulders, arms, gauntlets
+ for(const side of [-1,1]){
+  addMesh(suit,new THREE.SphereGeometry(.34,16,12),gold,[side*.78,1.88,0],[1,.9,.9]);
+  const arm=new THREE.Group();arm.position.set(side*.9,1.35,0);suit.add(arm);
+  addMesh(arm,new THREE.CylinderGeometry(.2,.25,.82,10),red,[0,-.35,0],[1,1,.9]);
+  addMesh(arm,new THREE.CylinderGeometry(.25,.22,.32,10),gold,[0,-.78,-.02]);
+  addMesh(arm,new THREE.SphereGeometry(.23,14,12),dark,[0,-.98,-.08],[1,.7,1.2]);
+  const palm=addMesh(arm,new THREE.CircleGeometry(.14,24),glow,[0,-.99,-.29]);palm.rotation.x=0;
+  addMesh(suit,new THREE.CylinderGeometry(.28,.3,.82,10),red,[side*.36,.35,0],[1,1,.9]);
+  addMesh(suit,new THREE.SphereGeometry(.25,14,12),gold,[side*.36,-.1,0]);
+  addMesh(suit,new THREE.CylinderGeometry(.18,.2,.9,10),dark,[side*.36,-.75,0]);
+  addMesh(suit,new THREE.ConeGeometry(.2,.2,10),gold,[side*.36,-1.25,0]);
+ }
+ // backpack flight thrusters
+ addMesh(suit,new THREE.BoxGeometry(.78,.85,.34),dark,[0,1.4,.48]);
+ for(const side of [-1,1]){const t=addMesh(suit,new THREE.CylinderGeometry(.16,.22,.45,16),gold,[side*.27,.8,.5]);t.rotation.x=Math.PI/2;
+  const flame=addMesh(suit,new THREE.ConeGeometry(.13,.65,16),glow,[side*.27,.28,.5]);flame.rotation.x=Math.PI;flame.visible=false;effects.push({flame,side})}
+}
+function makeCity(){
+ scene.background=new THREE.Color(0x040b18);scene.fog=new THREE.Fog(0x071526,35,115);
+ scene.add(new THREE.HemisphereLight(0x91c7e8,0x17202d,1.25));
+ const key=new THREE.DirectionalLight(0xffd7a0,2.1);key.position.set(-10,20,12);scene.add(key);
+ const ground=addMesh(scene,new THREE.PlaneGeometry(500,500),mat(0x111e2a,.25,.8),[0,-.12,0]);ground.rotation.x=-Math.PI/2;
+ const grid=new THREE.GridHelper(300,90,0x24465e,0x122a3b);grid.position.y=-.1;scene.add(grid);
+ for(let i=0;i<85;i++){const h=4+Math.random()*24,w=2+Math.random()*5,d=2+Math.random()*5;
+  const b=addMesh(scene,new THREE.BoxGeometry(w,h,d),mat(i%3?0x243746:0x3d3030,.55,.42),[(Math.random()-.5)*150,h/2-1,-15-Math.random()*110]);
+  const glowMat=new THREE.MeshBasicMaterial({color:i%2?0x4db9e6:0xe7b45d});
+  for(let y=1;y<h-1;y+=2.4){for(let x=-w/2+.5;x<w/2;x+=1.1)addMesh(b,new THREE.BoxGeometry(.32,.48,.025),glowMat,[x,y-h/2,-d/2-.02])}
+ }
+ for(let i=0;i<28;i++){const p=addMesh(scene,new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0x5ecdf8}),[(Math.random()-.5)*80,2+Math.random()*15,-10-Math.random()*100]);}
+}
+function makeTarget(){
+ const g=new THREE.Group();const core=addMesh(g,new THREE.IcosahedronGeometry(.65,2),mat(0xff563f,.35,.18,0xff2500));
+ const ring=addMesh(g,new THREE.TorusGeometry(.95,.035,8,48),new THREE.MeshBasicMaterial({color:0xffa36a}));ring.rotation.x=Math.PI/2;
+ const ring2=addMesh(g,new THREE.TorusGeometry(1.12,.018,8,48),new THREE.MeshBasicMaterial({color:0x6edfff}));ring2.rotation.y=Math.PI/2;
+ g.userData={core,ring,ring2,alive:true,phase:Math.random()*6};scene.add(g);g.position.set((Math.random()-.5)*18,3+Math.random()*9,-18-Math.random()*45);orbs.push(g);
+}
+function init(){
+ scene=new THREE.Scene();makeCity();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('#game').appendChild(renderer.domElement);
+ player=new THREE.Group();scene.add(player);makeSuit();
+ // Camera-attached forearm/palm emitters for first-person view
+ firstPersonRig=new THREE.Group();camera.add(firstPersonRig);scene.add(camera);
+ const forearmMat=mat(0x9b2529,.8,.25),palmMat=new THREE.MeshStandardMaterial({color:0x9efaff,emissive:0x24dfff,emissiveIntensity:2.8});
+ for(const side of [-1,1]){const gauntlet=new THREE.Group();gauntlet.position.set(side*.62,-.62,-1.05);gauntlet.rotation.z=side*-.24;firstPersonRig.add(gauntlet);
+  addMesh(gauntlet,new THREE.CylinderGeometry(.17,.23,.82,10),forearmMat,[0,-.25,0],[1,1,.75]);
+  addMesh(gauntlet,new THREE.SphereGeometry(.2,14,12),mat(0xd3a44c,.8,.2),[0,-.65,-.05],[1,.7,1]);
+  const palm=addMesh(gauntlet,new THREE.CircleGeometry(.13,24),palmMat,[0,-.66,-.22]);palm.rotation.x=0;
+ }
+ aimReticle=new THREE.Group();const rm=new THREE.MeshBasicMaterial({color:0x9cf7ff});
+ addMesh(aimReticle,new THREE.TorusGeometry(.34,.018,8,48),rm,[0,0,0]);addMesh(aimReticle,new THREE.BoxGeometry(.95,.014,.014),rm,[0,0,0]);addMesh(aimReticle,new THREE.BoxGeometry(.014,.95,.014),rm,[0,0,0]);addMesh(aimReticle,new THREE.SphereGeometry(.045,12,12),new THREE.MeshBasicMaterial({color:0xffffff}),[0,0,0]);scene.add(aimReticle);
+ lockRing=addMesh(scene,new THREE.TorusGeometry(1.15,.045,8,48),new THREE.MeshBasicMaterial({color:0xffcb66}));lockRing.visible=false;
+ aimRay=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x5beaff,transparent:true,opacity:.5}));scene.add(aimRay);
+ for(let i=0;i<8;i++)makeTarget();
+ camera.position.set(0,2.5,5);camera.lookAt(0,3,-15);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+function setView(v){view=v;$('#firstBtn').classList.toggle('active',v==='first');$('#thirdBtn').classList.toggle('active',v==='third');firstPersonRig.visible=v==='first';}
+function gesture(lm){const wrist=lm[0],pairs=[[8,6],[12,10],[16,14],[20,18]],extended=pairs.map(([tip,pip])=>Math.hypot(lm[tip].x-wrist.x,lm[tip].y-wrist.y)>Math.hypot(lm[pip].x-wrist.x,lm[pip].y-wrist.y)*1.12);
+ return{open:extended.filter(Boolean).length>=4,fist:extended.filter(Boolean).length===0,index:extended[0]&&!extended[1]&&!extended[2]&&!extended[3],extended};}
+function drawLandmarks(all){handCanvas.width=video.videoWidth||640;handCanvas.height=video.videoHeight||480;ctx.clearRect(0,0,handCanvas.width,handCanvas.height);if(!all.length)return;
+ const chains=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+ all.forEach((lm,idx)=>{ctx.lineWidth=4;ctx.strokeStyle=idx?'#ffc96d':'#6deaff';ctx.fillStyle='#fff';for(const chain of chains){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*handCanvas.width,p.y*handCanvas.height):ctx.moveTo(p.x*handCanvas.width,p.y*handCanvas.height)});ctx.stroke()}lm.forEach(p=>{ctx.beginPath();ctx.arc(p.x*handCanvas.width,p.y*handCanvas.height,4,0,Math.PI*2);ctx.fill()})});
+}
+function aimFromHands(lm){const tip=lm[8];aimNdc.set((.5-tip.x)*2,(.5-tip.y)*2);raycaster.setFromCamera(aimNdc,camera);
+ const plane=new THREE.Plane(new THREE.Vector3(0,0,1),18);const point=new THREE.Vector3();raycaster.ray.intersectPlane(plane,point);
+ if(!point.isFinite())point.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction,25);
+ aimReticle.position.copy(point);aimReticle.visible=true;
+ const origin=view==='first'?camera.position.clone():player.position.clone().add(new THREE.Vector3(0,2.1,0));
+ aimRay.geometry.dispose();aimRay.geometry=new THREE.BufferGeometry().setFromPoints([origin,point]);aimRay.visible=true;
+ let best=null,bestD=Infinity;for(const o of orbs){if(!o.userData.alive)continue;const d=o.position.distanceTo(point);if(d<bestD){bestD=d;best=o}}
+ const locked=best&&bestD<3.8;lockRing.visible=!!locked;if(locked){lockRing.position.copy(best.position);lockRing.lookAt(camera.position);$('#lock').textContent='LOCKED'}else $('#lock').textContent='NONE';
+ return{point,target:locked?best:null,locked};
+}
+function shoot(aim){if(Date.now()-lastShot<700||energy<10)return;lastShot=Date.now();energy=Math.max(0,energy-10);$('#energy').textContent=Math.round(energy)+'%';
+ const origin=view==='first'?camera.position.clone():player.position.clone().add(new THREE.Vector3(0,1.6,0));
+ const dir=aim.point.clone().sub(origin).normalize();const bolt=addMesh(scene,new THREE.SphereGeometry(.16,16,12),new THREE.MeshBasicMaterial({color:0x9ffaff}));bolt.position.copy(origin).addScaledVector(dir,1.3);shots.push({mesh:bolt,dir,life:0});
+ const halo=addMesh(scene,new THREE.SphereGeometry(.34,16,12),new THREE.MeshBasicMaterial({color:0x42dfff,transparent:true,opacity:.35}));halo.position.copy(bolt.position);halo.userData.life=.22;effects.push({mesh:halo,life:.22});
+ toast('REPULSOR FIRED');
+}
+function charge(){if(Date.now()-lastCharge<100)return;lastCharge=Date.now();energy=Math.min(100,energy+.8);$('#energy').textContent=Math.round(energy)+'%';}
+function setFlight(on){if(flight===on)return;flight=on;$('#mode').textContent=on?'FLIGHT MODE ENGAGED':'ARMOR COMBAT MODE';toast(on?'FLIGHT MODE':'FLIGHT OFF');effects.forEach(e=>{if(e.flame)e.flame.visible=on});}
+function update(dt){
+ // Targets hover in the city
+ for(const o of orbs){o.userData.phase+=dt;o.position.y+=Math.sin(o.userData.phase*1.3)*dt*.45;o.rotation.y+=dt*.45;o.userData.ring.rotation.z+=dt*.6}
+ // suit follows flight controls
+ if(flight){player.position.z-=dt*5;player.position.y=THREE.MathUtils.lerp(player.position.y,Math.max(1,Math.min(17,flightHeight)),dt*2.4);player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,flightLean,dt*2)}
+ else{player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,0,dt*2)}
+ if(view==='third'){const desired=player.position.clone().add(new THREE.Vector3(0,4,11));camera.position.lerp(desired,dt*2);camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.8,-12)));suit.position.copy(player.position);suit.rotation.y=Math.PI}
+ else{camera.position.set(player.position.x,player.position.y+2.7,player.position.z+5);camera.lookAt(camera.position.clone().add(new THREE.Vector3(0,0,-20)));suit.position.copy(player.position);suit.rotation.y=Math.PI}
+ shots=shots.filter(s=>{s.mesh.position.addScaledVector(s.dir,dt*42);s.life+=dt;
+  for(const o of orbs){if(o.userData.alive&&s.mesh.position.distanceTo(o.position)<1.15){o.userData.alive=false;scene.remove(o);score++;$('#score').textContent=score;toast('TARGET DESTROYED');for(let i=0;i<16;i++){const p=addMesh(scene,new THREE.SphereGeometry(.07,6,6),new THREE.MeshBasicMaterial({color:0xffbd6a}));p.position.copy(o.position);effects.push({mesh:p,life:.65,velocity:new THREE.Vector3((Math.random()-.5)*8,Math.random()*7,(Math.random()-.5)*8)})}setTimeout(makeTarget,800);scene.remove(s.mesh);return false}}
+  if(s.life>1.8){scene.remove(s.mesh);return false}return true});
+ effects=effects.filter(e=>{e.life-=dt;if(e.velocity)e.mesh.position.addScaledVector(e.velocity,dt);if(e.mesh.userData.life!==undefined)e.mesh.scale.setScalar(Math.max(.01,e.life/.22));if(e.life<=0){scene.remove(e.mesh);return false}return true});
+ if(energy<100&&!flight){energy=Math.min(100,energy+dt*1.2);$('#energy').textContent=Math.round(energy)+'%'}
+ $('#armor').textContent=Math.round(armor)+'%';
+}
+let flightHeight=4,flightLean=0,lastAim=null;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+async function startCamera(){const b=$('#startBtn');b.disabled=true;b.textContent='INITIALIZING BIOMETRICS...';try{
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play();
+ const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+ landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
+ $('#start').style.display='none';modeEl.textContent='ARMOR SYSTEM ONLINE';statusEl.textContent='Tunjukkan telunjuk untuk mengunci target.';toast('SUIT ONLINE');animate();detectLoop();
+ }catch(e){$('#error').textContent='Kamera/model gagal dimuat: '+e.message+'. Pastikan izin kamera aktif dan koneksi internet tersedia.';b.disabled=false;b.textContent='COBA LAGI'}}
+function detectLoop(){if(video.currentTime!==lastVideo){lastVideo=video.currentTime;const res=landmarker.detectForVideo(video,performance.now()),all=res.landmarks||[];drawLandmarks(all);hands=all.map(gesture);
+ if(all.length){const aim=aimFromHands(all[0]);lastAim=aim;
+  if(all.length>=2&&hands[0].open&&hands[1].open&&all[0][0].y<.55&&all[1][0].y<.55){setFlight(true);const avgY=(all[0][0].y+all[1][0].y)/2;flightHeight=THREE.MathUtils.mapLinear(avgY,.12,.55,16,3);flightHeight=THREE.MathUtils.clamp(flightHeight,2,16);flightLean=THREE.MathUtils.clamp((all[0][0].x+all[1][0].x-1)*1.4,-.65,.65);statusEl.textContent='Flight mode aktif — atur ketinggian dengan menaikkan/menurunkan kedua tangan.'}
+  else{setFlight(false);const g=hands[0];if(g.index){modeEl.textContent=aim.locked?'TARGET LOCK ACQUIRED':'TARGETING SYSTEM';statusEl.textContent=aim.locked?'Target terkunci. Buka telapak untuk menembak.':'Gerakkan telunjuk untuk mengarahkan reticle ke target.'}
+   else if(g.open){modeEl.textContent='REPULSOR ARMED';statusEl.textContent='Telapak terbuka — repulsor ditembakkan.';shoot(aim)}
+   else if(g.fist){modeEl.textContent='ENERGY CHARGING';statusEl.textContent='Kepalan tangan mengisi energi.';charge()}
+   else{modeEl.textContent='HAND TRACKING ACTIVE';statusEl.textContent='Telunjuk: bidik · Telapak: tembak · Kepalan: isi energi.'}}
+ }else{aimReticle.visible=false;aimRay.visible=false;lockRing.visible=false;$('#lock').textContent='NONE';setFlight(false);modeEl.textContent='BIOMETRIC SCAN';statusEl.textContent='Tangan tidak terdeteksi — posisikan tangan di depan kamera.'}}
+ requestAnimationFrame(detectLoop)}
+$('#firstBtn').addEventListener('click',()=>setView('first'));$('#thirdBtn').addEventListener('click',()=>setView('third'));
+$('#resetBtn').addEventListener('click',()=>{player.position.set(0,0,0);energy=100;armor=100;flight=false;setView('first');toast('SUIT RESET')});
+$('#startBtn').addEventListener('click',startCamera);
+init();setView('first');
+</script>
+</body></html>
