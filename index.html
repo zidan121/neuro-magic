@@ -6,7 +6,7 @@
 <style>
 :root{color-scheme:dark;font-family:Inter,Segoe UI,system-ui,sans-serif}*{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#030711;color:#eaf5ff}#game{position:fixed;inset:0}
-#game canvas{display:block}
+#game canvas{display:block}#handOverlay{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #hud{position:fixed;inset:0;padding:16px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.bottom{align-items:flex-end}
 .panel{background:linear-gradient(145deg,rgba(4,15,27,.88),rgba(9,25,39,.68));border:1px solid rgba(111,190,220,.58);border-radius:5px;padding:12px 16px;box-shadow:0 0 0 1px rgba(35,111,145,.16),0 10px 38px #0009,inset 0 0 24px rgba(27,116,150,.09);backdrop-filter:blur(12px)}
@@ -29,7 +29,7 @@ button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><canvas id="handOverlay"></canvas>
 <div id="hud">
  <div class="row">
   <div class="panel">
@@ -61,7 +61,7 @@ button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {HandLandmarker,FilesetResolver} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const $=s=>document.querySelector(s);
-const video=$('#video'),handCanvas=$('#handCanvas'),ctx=handCanvas.getContext('2d');
+const video=$('#video'),handCanvas=$('#handCanvas'),ctx=handCanvas.getContext('2d'),handOverlay=$('#handOverlay'),overlayCtx=handOverlay.getContext('2d');
 let scene,camera,renderer,landmarker,clock=new THREE.Clock(),player,suit,helmet,arcReactor,firstPersonRig,aimReticle,lockRing,aimRay;
 let orbs=[],shots=[],effects=[],thrusters=[],hands=[],movables=[],heldObject=null,trackedHands=[],view='first',energy=100,armor=100,score=0,flight=false,lastShot=0,lastCharge=0,lastVideo=-1,toastTimer;
 const raycaster=new THREE.Raycaster(),aimNdc=new THREE.Vector2(0,0),tmpV=new THREE.Vector3();
@@ -218,6 +218,26 @@ function drawLandmarks(all){handCanvas.width=video.videoWidth||640;handCanvas.he
  const chains=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
  all.forEach((lm,idx)=>{ctx.lineWidth=4;ctx.strokeStyle=idx?'#ffc96d':'#6deaff';ctx.fillStyle='#fff';for(const chain of chains){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*handCanvas.width,p.y*handCanvas.height):ctx.moveTo(p.x*handCanvas.width,p.y*handCanvas.height)});ctx.stroke()}lm.forEach(p=>{ctx.beginPath();ctx.arc(p.x*handCanvas.width,p.y*handCanvas.height,4,0,Math.PI*2);ctx.fill()})});
 }
+function drawGameHands(all){
+ const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
+ if(handOverlay.width!==Math.round(w*dpr)||handOverlay.height!==Math.round(h*dpr)){handOverlay.width=Math.round(w*dpr);handOverlay.height=Math.round(h*dpr)}
+ overlayCtx.setTransform(dpr,0,0,dpr,0,0);overlayCtx.clearRect(0,0,w,h);
+ const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+ all.forEach((lm,index)=>{
+  const p=lm.map(v=>({x:(1-v.x)*w,y:v.y*h}));
+  overlayCtx.save();overlayCtx.lineCap='round';overlayCtx.lineJoin='round';
+  overlayCtx.shadowBlur=18;overlayCtx.shadowColor=index?'#ffc66b':'#48eaff';
+  links.forEach(([a,b])=>{overlayCtx.beginPath();overlayCtx.moveTo(p[a].x,p[a].y);overlayCtx.lineTo(p[b].x,p[b].y);overlayCtx.strokeStyle='#172b3b';overlayCtx.lineWidth=17;overlayCtx.stroke();overlayCtx.strokeStyle=index?'#ffc66b':'#e34a50';overlayCtx.lineWidth=10;overlayCtx.stroke();overlayCtx.strokeStyle='#74eaff';overlayCtx.lineWidth=3;overlayCtx.stroke()});
+  const palm=[0,5,9,13,17].reduce((v,i)=>({x:v.x+p[i].x/5,y:v.y+p[i].y/5}),{x:0,y:0});
+  const palmRadius=Math.max(20,Math.hypot(p[5].x-p[17].x,p[5].y-p[17].y)*.32);
+  const grad=overlayCtx.createRadialGradient(palm.x,palm.y,3,palm.x,palm.y,palmRadius);
+  grad.addColorStop(0,'rgba(95,239,255,.42)');grad.addColorStop(.72,'rgba(183,62,67,.85)');grad.addColorStop(1,'rgba(25,42,57,.96)');
+  overlayCtx.beginPath();overlayCtx.ellipse(palm.x,palm.y,palmRadius*.9,palmRadius*1.15,0,0,Math.PI*2);overlayCtx.fillStyle=grad;overlayCtx.fill();overlayCtx.strokeStyle='#f4c56e';overlayCtx.lineWidth=4;overlayCtx.stroke();
+  overlayCtx.beginPath();overlayCtx.arc(palm.x,palm.y,palmRadius*.35,0,Math.PI*2);overlayCtx.strokeStyle='#8df5ff';overlayCtx.lineWidth=5;overlayCtx.stroke();
+  p.forEach((v,i)=>{overlayCtx.beginPath();overlayCtx.arc(v.x,v.y,i===0?9:6,0,Math.PI*2);overlayCtx.fillStyle=i===0?'#ffd27b':'#8cf4ff';overlayCtx.fill();overlayCtx.strokeStyle='#102435';overlayCtx.lineWidth=2;overlayCtx.stroke()});
+  overlayCtx.restore();
+ });
+}
 function aimFromHands(lm){const tip=lm[8];aimNdc.set((.5-tip.x)*2,(.5-tip.y)*2);raycaster.setFromCamera(aimNdc,camera);
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),18);const point=new THREE.Vector3();const planeHit=raycaster.ray.intersectPlane(plane,point);
  if(!planeHit)point.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction,25);
@@ -261,7 +281,7 @@ async function startCamera(){const b=$('#startBtn');b.disabled=true;b.textConten
  landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
  $('#start').style.display='none';modeEl.textContent='ARMOR SYSTEM ONLINE';statusEl.textContent='Tunjukkan telunjuk untuk mengunci target.';toast('SUIT ONLINE');animate();detectLoop();
  }catch(e){$('#error').textContent='Kamera/model gagal dimuat: '+e.message+'. Pastikan izin kamera aktif dan koneksi internet tersedia.';b.disabled=false;b.textContent='COBA LAGI'}}
-function detectLoop(){if(video.currentTime!==lastVideo){lastVideo=video.currentTime;const res=landmarker.detectForVideo(video,performance.now()),all=res.landmarks||[];drawLandmarks(all);updateTrackedHands(all);hands=all.map(gesture);
+function detectLoop(){if(video.currentTime!==lastVideo){lastVideo=video.currentTime;const res=landmarker.detectForVideo(video,performance.now()),all=res.landmarks||[];drawLandmarks(all);drawGameHands(all);updateTrackedHands(all);hands=all.map(gesture);
  if(all.length){const aim=aimFromHands(all[0]);lastAim=aim;moveObjectsWithHand(all[0],hands[0]);
   if(all.length>=2&&hands[0].open&&hands[1].open&&all[0][0].y<.55&&all[1][0].y<.55){setFlight(true);const avgY=(all[0][0].y+all[1][0].y)/2;flightHeight=THREE.MathUtils.mapLinear(avgY,.12,.55,16,3);flightHeight=THREE.MathUtils.clamp(flightHeight,2,16);flightLean=THREE.MathUtils.clamp((all[0][0].x+all[1][0].x-1)*1.4,-.65,.65);statusEl.textContent='Flight mode aktif — atur ketinggian dengan menaikkan/menurunkan kedua tangan.'}
   else{setFlight(false);const g=hands[0];if(g.pinch){}else if(g.index){modeEl.textContent=aim.locked?'TARGET LOCK ACQUIRED':'TARGETING SYSTEM';statusEl.textContent=aim.locked?'Target terkunci. Buka telapak untuk menembak.':'Gerakkan telunjuk untuk mengarahkan reticle ke target.'}
