@@ -12,7 +12,7 @@ body{margin:0;overflow:hidden;background:#030711;color:#eaf5ff}#game{position:fi
 .panel{background:linear-gradient(145deg,rgba(4,15,27,.88),rgba(9,25,39,.68));border:1px solid rgba(111,190,220,.58);border-radius:5px;padding:12px 16px;box-shadow:0 0 0 1px rgba(35,111,145,.16),0 10px 38px #0009,inset 0 0 24px rgba(27,116,150,.09);backdrop-filter:blur(12px)}
 .brand{font-size:18px;letter-spacing:.24em;font-weight:900;color:#e9bd72;text-shadow:0 0 18px #e6a84b55}.sub{font-size:9px;letter-spacing:.25em;color:#82d8f3;margin-top:4px}
 .metrics{display:flex;gap:18px;margin-top:10px}.metric span{display:block;color:#82a9bf;font-size:9px;letter-spacing:.15em}.metric b{font-size:19px;color:#fff}
-#camBox{width:190px;position:relative;padding:6px}#video{width:100%;display:block;border-radius:7px;transform:scaleX(-1)}#handCanvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:scaleX(-1)}
+#camBox{width:240px;position:relative;padding:6px}#video{width:100%;display:block;border-radius:7px;transform:scaleX(-1);position:relative;z-index:1}#handCanvas{position:absolute;z-index:2;pointer-events:none;top:6px;left:6px;width:calc(100% - 12px);height:auto;aspect-ratio:4/3;transform:scaleX(-1)}
 #camLabel{font-size:9px;color:#85c7dc;letter-spacing:.15em;padding:5px 2px 0}
 #readout{max-width:420px;min-width:280px}#mode{font-size:19px;font-weight:900;color:#f2cb79;letter-spacing:.08em}#status{font-size:12px;color:#a7d9ed;margin-top:4px}
 #help{font-size:10px;color:#789bb1;margin-top:7px;line-height:1.5}
@@ -41,7 +41,7 @@ button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius
     <div class="metric"><span>THREATS</span><b id="score">0</b></div>
    </div>
   </div>
-  <div class="panel" id="camBox"><video id="video" autoplay playsinline muted></video><canvas id="handCanvas"></canvas><div id="camLabel">BIOMETRIC HAND TRACKING</div></div>
+  <div class="panel" id="camBox"><video id="video" autoplay playsinline muted></video><canvas id="handCanvas"></canvas><div id="camLabel">BIOMETRIC HAND TRACKING · <b id="handCount" style="color:#ffcb70">WAITING</b></div></div>
  </div>
  <div class="row bottom">
   <div class="panel" id="readout"><div id="mode">SYSTEM STANDBY</div><div id="status">Aktifkan kamera, lalu tunjukkan tangan ke webcam.</div><div id="help">JEPIT IBU JARI + TELUNJUK: PEGANG BENDA · GESER TANGAN: PINDAHKAN · LEPAS JEPIT: LEPASKAN · TELAPAK: REPULSOR</div></div>
@@ -214,9 +214,20 @@ function moveObjectsWithHand(lm,g){
  }else if(heldObject){heldObject.userData.held=false;heldObject=null;toast('OBJECT RELEASED');modeEl.textContent='OBJECT RELEASED';statusEl.textContent='Benda dilepaskan.'}
  if(heldObject)$('#lock').textContent='GRABBED';
 }
-function drawLandmarks(all){handCanvas.width=video.videoWidth||640;handCanvas.height=video.videoHeight||480;ctx.clearRect(0,0,handCanvas.width,handCanvas.height);if(!all.length)return;
+function drawLandmarks(all){
+ const w=video.videoWidth||640,h=video.videoHeight||480;
+ if(handCanvas.width!==w||handCanvas.height!==h){handCanvas.width=w;handCanvas.height=h}
+ ctx.clearRect(0,0,w,h);
+ const counter=$('#handCount');if(counter)counter.textContent=all.length?all.length+' HAND'+(all.length>1?'S')+' DETECTED':'NO HAND';
+ if(!all.length)return;
  const chains=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
- all.forEach((lm,idx)=>{ctx.lineWidth=4;ctx.strokeStyle=idx?'#ffc96d':'#6deaff';ctx.fillStyle='#fff';for(const chain of chains){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*handCanvas.width,p.y*handCanvas.height):ctx.moveTo(p.x*handCanvas.width,p.y*handCanvas.height)});ctx.stroke()}lm.forEach(p=>{ctx.beginPath();ctx.arc(p.x*handCanvas.width,p.y*handCanvas.height,4,0,Math.PI*2);ctx.fill()})});
+ all.forEach((lm,idx)=>{
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowBlur=12;ctx.shadowColor=idx?'#ffc66b':'#45eaff';
+  ctx.strokeStyle=idx?'#ffc66b':'#35eaff';ctx.lineWidth=7;
+  for(const chain of chains){ctx.beginPath();chain.forEach((id,i)=>{const p=lm[id];i?ctx.lineTo(p.x*w,p.y*h):ctx.moveTo(p.x*w,p.y*h)});ctx.stroke()}
+  lm.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,i===0?7:5,0,Math.PI*2);ctx.fillStyle=i===0?'#ffcf79':'#ffffff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#092234';ctx.stroke()});
+  ctx.restore();
+ });
 }
 function drawGameHands(all){
  const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
