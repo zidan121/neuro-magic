@@ -63,7 +63,7 @@ import {HandLandmarker,FilesetResolver} from 'https://cdn.jsdelivr.net/npm/@medi
 const $=s=>document.querySelector(s);
 const video=$('#video'),handCanvas=$('#handCanvas'),ctx=handCanvas.getContext('2d');
 let scene,camera,renderer,landmarker,clock=new THREE.Clock(),player,suit,helmet,arcReactor,firstPersonRig,aimReticle,lockRing,aimRay;
-let orbs=[],shots=[],effects=[],thrusters=[],hands=[],movables=[],heldObject=null,view='first',energy=100,armor=100,score=0,flight=false,lastShot=0,lastCharge=0,lastVideo=-1,toastTimer;
+let orbs=[],shots=[],effects=[],thrusters=[],hands=[],movables=[],heldObject=null,trackedHands=[],view='first',energy=100,armor=100,score=0,flight=false,lastShot=0,lastCharge=0,lastVideo=-1,toastTimer;
 const raycaster=new THREE.Raycaster(),aimNdc=new THREE.Vector2(0,0),tmpV=new THREE.Vector3();
 const modeEl=$('#mode'),statusEl=$('#status');
 function toast(t){$('#toast').textContent=t;$('#toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').style.opacity=0,850)}
@@ -164,7 +164,7 @@ function init(){
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('#game').appendChild(renderer.domElement);
  player=new THREE.Group();scene.add(player);makeSuit();
  // Camera-attached forearm/palm emitters for first-person view
- firstPersonRig=new THREE.Group();camera.add(firstPersonRig);scene.add(camera);
+ firstPersonRig=new THREE.Group();camera.add(firstPersonRig);scene.add(camera);createTrackedHands();
  const forearmMat=mat(0x9b2529,.8,.25),palmMat=new THREE.MeshStandardMaterial({color:0x9efaff,emissive:0x24dfff,emissiveIntensity:2.8});
  for(const side of [-1,1]){const gauntlet=new THREE.Group();gauntlet.position.set(side*.62,-.62,-1.05);gauntlet.rotation.z=side*-.24;firstPersonRig.add(gauntlet);
   addMesh(gauntlet,new THREE.CylinderGeometry(.17,.23,.82,10),forearmMat,[0,-.25,0],[1,1,.75]);
@@ -178,6 +178,26 @@ function init(){
  for(let i=0;i<8;i++)makeTarget();makeMovables();
  camera.position.set(0,2.5,5);camera.lookAt(0,3,-15);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+function createTrackedHands(){
+ const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+ for(let h=0;h<2;h++){const group=new THREE.Group();group.visible=false;camera.add(group);
+  const metal=new THREE.MeshStandardMaterial({color:h?0xc68b35:0x9b2529,metalness:.82,roughness:.23,emissive:h?0x3d2105:0x260608,emissiveIntensity:.65});
+  const glow=new THREE.MeshStandardMaterial({color:0x7cecff,metalness:.35,roughness:.18,emissive:0x20cfff,emissiveIntensity:2.1});
+  const joints=Array.from({length:21},(_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?.105:.075,12,10),i===0?metal:glow);group.add(m);return m});
+  const bones=links.map(([a,b])=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1,8),metal);group.add(mesh);return{mesh,a,b}});
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),metal);palm.scale.set(.43,.34,.105);group.add(palm);
+  const core=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,24),glow);group.add(core);trackedHands.push({group,joints,bones,palm,core});
+ }
+}
+function updateTrackedHands(all){
+ const depth=5.2,halfH=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*depth,halfW=halfH*camera.aspect;
+ trackedHands.forEach((rig,h)=>{const lm=all[h];rig.group.visible=!!lm;if(!lm)return;
+  const pts=lm.map(p=>new THREE.Vector3((.5-p.x)*2*halfW,(.5-p.y)*2*halfH,-depth));
+  rig.joints.forEach((joint,i)=>joint.position.copy(pts[i]));
+  rig.bones.forEach(({mesh,a,b})=>{const mid=pts[a].clone().add(pts[b]).multiplyScalar(.5),dir=pts[b].clone().sub(pts[a]);mesh.position.copy(mid);mesh.scale.set(1,dir.length(),1);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize())});
+  const center=pts[0].clone().add(pts[5]).add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.2);rig.palm.position.copy(center);rig.core.position.set(center.x,center.y,center.z+.13);
+ });
 }
 function setView(v){view=v;$('#firstBtn').classList.toggle('active',v==='first');$('#thirdBtn').classList.toggle('active',v==='third');firstPersonRig.visible=v==='first';}
 function gesture(lm){const wrist=lm[0],pairs=[[8,6],[12,10],[16,14],[20,18]],extended=pairs.map(([tip,pip])=>Math.hypot(lm[tip].x-wrist.x,lm[tip].y-wrist.y)>Math.hypot(lm[pip].x-wrist.x,lm[pip].y-wrist.y)*1.12);
@@ -241,7 +261,7 @@ async function startCamera(){const b=$('#startBtn');b.disabled=true;b.textConten
  landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
  $('#start').style.display='none';modeEl.textContent='ARMOR SYSTEM ONLINE';statusEl.textContent='Tunjukkan telunjuk untuk mengunci target.';toast('SUIT ONLINE');animate();detectLoop();
  }catch(e){$('#error').textContent='Kamera/model gagal dimuat: '+e.message+'. Pastikan izin kamera aktif dan koneksi internet tersedia.';b.disabled=false;b.textContent='COBA LAGI'}}
-function detectLoop(){if(video.currentTime!==lastVideo){lastVideo=video.currentTime;const res=landmarker.detectForVideo(video,performance.now()),all=res.landmarks||[];drawLandmarks(all);hands=all.map(gesture);
+function detectLoop(){if(video.currentTime!==lastVideo){lastVideo=video.currentTime;const res=landmarker.detectForVideo(video,performance.now()),all=res.landmarks||[];drawLandmarks(all);updateTrackedHands(all);hands=all.map(gesture);
  if(all.length){const aim=aimFromHands(all[0]);lastAim=aim;moveObjectsWithHand(all[0],hands[0]);
   if(all.length>=2&&hands[0].open&&hands[1].open&&all[0][0].y<.55&&all[1][0].y<.55){setFlight(true);const avgY=(all[0][0].y+all[1][0].y)/2;flightHeight=THREE.MathUtils.mapLinear(avgY,.12,.55,16,3);flightHeight=THREE.MathUtils.clamp(flightHeight,2,16);flightLean=THREE.MathUtils.clamp((all[0][0].x+all[1][0].x-1)*1.4,-.65,.65);statusEl.textContent='Flight mode aktif — atur ketinggian dengan menaikkan/menurunkan kedua tangan.'}
   else{setFlight(false);const g=hands[0];if(g.pinch){}else if(g.index){modeEl.textContent=aim.locked?'TARGET LOCK ACQUIRED':'TARGETING SYSTEM';statusEl.textContent=aim.locked?'Target terkunci. Buka telapak untuk menembak.':'Gerakkan telunjuk untuk mengarahkan reticle ke target.'}
