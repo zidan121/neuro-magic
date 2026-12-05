@@ -182,21 +182,21 @@ function init(){
 function createTrackedHands(){
  const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
  for(let h=0;h<2;h++){const group=new THREE.Group();group.visible=false;camera.add(group);
-  const metal=new THREE.MeshStandardMaterial({color:h?0xc68b35:0x9b2529,metalness:.82,roughness:.23,emissive:h?0x3d2105:0x260608,emissiveIntensity:.65});
-  const glow=new THREE.MeshStandardMaterial({color:0x7cecff,metalness:.35,roughness:.18,emissive:0x20cfff,emissiveIntensity:2.1});
-  const joints=Array.from({length:21},(_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?.105:.075,12,10),i===0?metal:glow);group.add(m);return m});
-  const bones=links.map(([a,b])=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1,8),metal);group.add(mesh);return{mesh,a,b}});
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),metal);palm.scale.set(.43,.34,.105);group.add(palm);
-  const core=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,24),glow);group.add(core);trackedHands.push({group,joints,bones,palm,core});
+  const metal=new THREE.MeshBasicMaterial({color:h?0xffc76b:0xe34249,wireframe:false,depthTest:false});
+  const glow=new THREE.MeshBasicMaterial({color:0x65eaff,depthTest:false});
+  const joints=Array.from({length:21},(_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?.13:.095,12,10),i===0?metal:glow);group.add(m);return m});
+  const bones=links.map(([a,b])=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,1,8),metal);group.add(mesh);return{mesh,a,b}});
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),metal);palm.scale.set(.48,.39,.13);group.add(palm);
+  const core=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,24),glow);group.add(core);trackedHands.push({group,joints,bones,palm,core});
  }
 }
 function updateTrackedHands(all){
- const depth=5.2,halfH=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*depth,halfW=halfH*camera.aspect;
+ const depth=2.8,halfH=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*depth,halfW=halfH*camera.aspect;
  trackedHands.forEach((rig,h)=>{const lm=all[h];rig.group.visible=!!lm;if(!lm)return;
   const pts=lm.map(p=>new THREE.Vector3((.5-p.x)*2*halfW,(.5-p.y)*2*halfH,-depth));
-  rig.joints.forEach((joint,i)=>joint.position.copy(pts[i]));
-  rig.bones.forEach(({mesh,a,b})=>{const mid=pts[a].clone().add(pts[b]).multiplyScalar(.5),dir=pts[b].clone().sub(pts[a]);mesh.position.copy(mid);mesh.scale.set(1,dir.length(),1);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize())});
-  const center=pts[0].clone().add(pts[5]).add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.2);rig.palm.position.copy(center);rig.core.position.set(center.x,center.y,center.z+.13);
+  rig.joints.forEach((joint,i)=>{joint.position.copy(pts[i]);joint.renderOrder=30});
+  rig.bones.forEach(({mesh,a,b})=>{const mid=pts[a].clone().add(pts[b]).multiplyScalar(.5),dir=pts[b].clone().sub(pts[a]);mesh.position.copy(mid);mesh.scale.set(1,dir.length(),1);mesh.renderOrder=29;mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize())});
+  const center=pts[0].clone().add(pts[5]).add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.2);rig.palm.position.copy(center);rig.palm.renderOrder=28;rig.core.position.set(center.x,center.y,center.z+.16);rig.core.renderOrder=31;
  });
 }
 function setView(v){view=v;$('#firstBtn').classList.toggle('active',v==='first');$('#thirdBtn').classList.toggle('active',v==='third');firstPersonRig.visible=v==='first';}
