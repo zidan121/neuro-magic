@@ -218,7 +218,7 @@ function drawLandmarks(all){
  const w=video.videoWidth||640,h=video.videoHeight||480;
  if(handCanvas.width!==w||handCanvas.height!==h){handCanvas.width=w;handCanvas.height=h}
  ctx.clearRect(0,0,w,h);
- const counter=$('#handCount');if(counter)counter.textContent=all.length?all.length+' HAND'+(all.length>1?'S')+' DETECTED':'NO HAND';
+ const counter=$('#handCount');if(counter)counter.textContent=all.length?all.length+' HAND'+(all.length>1?'S':'')+' DETECTED':'NO HAND';
  if(!all.length)return;
  const chains=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
  all.forEach((lm,idx)=>{
