@@ -9,17 +9,17 @@ body{margin:0;overflow:hidden;background:#030711;color:#eaf5ff}#game{position:fi
 #game canvas{display:block}
 #hud{position:fixed;inset:0;padding:16px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.bottom{align-items:flex-end}
-.panel{background:linear-gradient(135deg,#081629e8,#07101fe8);border:1px solid #3a6687;border-radius:12px;padding:11px 14px;box-shadow:0 8px 28px #0008;backdrop-filter:blur(9px)}
-.brand{font-size:17px;letter-spacing:.19em;font-weight:900;color:#f0c875}.sub{font-size:10px;letter-spacing:.2em;color:#78c9e8;margin-top:3px}
+.panel{background:linear-gradient(145deg,rgba(4,15,27,.88),rgba(9,25,39,.68));border:1px solid rgba(111,190,220,.58);border-radius:5px;padding:12px 16px;box-shadow:0 0 0 1px rgba(35,111,145,.16),0 10px 38px #0009,inset 0 0 24px rgba(27,116,150,.09);backdrop-filter:blur(12px)}
+.brand{font-size:18px;letter-spacing:.24em;font-weight:900;color:#e9bd72;text-shadow:0 0 18px #e6a84b55}.sub{font-size:9px;letter-spacing:.25em;color:#82d8f3;margin-top:4px}
 .metrics{display:flex;gap:18px;margin-top:10px}.metric span{display:block;color:#82a9bf;font-size:9px;letter-spacing:.15em}.metric b{font-size:19px;color:#fff}
 #camBox{width:190px;position:relative;padding:6px}#video{width:100%;display:block;border-radius:7px;transform:scaleX(-1)}#handCanvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);transform:scaleX(-1)}
 #camLabel{font-size:9px;color:#85c7dc;letter-spacing:.15em;padding:5px 2px 0}
 #readout{max-width:420px;min-width:280px}#mode{font-size:19px;font-weight:900;color:#f2cb79;letter-spacing:.08em}#status{font-size:12px;color:#a7d9ed;margin-top:4px}
 #help{font-size:10px;color:#789bb1;margin-top:7px;line-height:1.5}
-#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#173a56ed,#020610fa)}
-.card{width:min(590px,calc(100% - 28px));background:#071426;border:1px solid #47748e;border-radius:18px;padding:26px;box-shadow:0 20px 90px #000b}
-.card h2{font-size:28px;margin:4px 0;color:#f4d28c;letter-spacing:.08em}.card p,.card li{color:#bdd4e2;font-size:13px;line-height:1.55}
-button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius:8px;background:linear-gradient(110deg,#a86b32,#e4bd6b);color:#101820;font-weight:900;padding:10px 13px}
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#182b3bee,#02050bf9)}
+.card{width:min(620px,calc(100% - 28px));background:#071426;border:1px solid #8c6a3d;border-radius:8px;padding:28px;box-shadow:0 20px 90px #000b}
+.card h2{font-size:28px;margin:4px 0;color:#e9bd72;letter-spacing:.16em;text-shadow:0 0 22px #d9a44b44}.card p,.card li{color:#bdd4e2;font-size:13px;line-height:1.55}
+button{pointer-events:auto;cursor:pointer;border:1px solid #6ca8c5;border-radius:8px;background:linear-gradient(110deg,#8d552c,#f0ce83);color:#101820;font-weight:900;padding:10px 13px}
 .controls{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}.controls button{font-size:10px;padding:8px 10px;background:#0b2033;color:#ccecff;border-color:#47748e}
 .controls button.active{background:#d5aa5d;color:#101820;border-color:#f4d28c}
 #toast{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(22px,4vw,42px);letter-spacing:.12em;color:#a8f4ff;text-shadow:0 0 22px #29dfff;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -71,34 +71,56 @@ function mat(color,metalness=.65,roughness=.28,emissive=0){return new THREE.Mesh
 function addMesh(parent,geo,material,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);parent.add(m);return m}
 function makeSuit(){
  suit=new THREE.Group();scene.add(suit);
- const red=mat(0x8e1d20,.82,.24),gold=mat(0xd9a94e,.82,.2),dark=mat(0x17232e,.8,.32),glow=new THREE.MeshStandardMaterial({color:0x9cf7ff,emissive:0x21cfff,emissiveIntensity:2.4,metalness:.25,roughness:.18});
- // torso and armored chest
- addMesh(suit,new THREE.CylinderGeometry(.62,.78,1.45,8),red,[0,1.35,0],[1,1,0.55]);
- addMesh(suit,new THREE.BoxGeometry(1.15,.7,.22),gold,[0,1.48,-.32]);
- arcReactor=addMesh(suit,new THREE.CylinderGeometry(.22,.22,.08,32),glow,[0,1.55,-.47]);arcReactor.rotation.x=Math.PI/2;
- // neck and helmet
- addMesh(suit,new THREE.CylinderGeometry(.22,.25,.28,12),dark,[0,2.18,0]);
- helmet=new THREE.Group();suit.add(helmet);addMesh(helmet,new THREE.SphereGeometry(.48,24,18),gold,[0,2.65,0],[.9,1.08,.85]);
- addMesh(helmet,new THREE.BoxGeometry(.65,.2,.08),red,[0,2.54,-.39]);
- const visor=addMesh(helmet,new THREE.BoxGeometry(.57,.085,.055),glow,[0,2.76,-.405]);
- addMesh(helmet,new THREE.BoxGeometry(.18,.12,.07),gold,[0,2.38,-.36]);
- // shoulders, arms, gauntlets
+ const red=mat(0x761b20,.92,.2),redLight=mat(0xb52b2f,.88,.22),gold=mat(0xe0b45c,.9,.19),dark=mat(0x111d29,.85,.24);
+ const glow=new THREE.MeshStandardMaterial({color:0xc7fbff,emissive:0x42dfff,emissiveIntensity:3.2,metalness:.2,roughness:.12});
+ const addCapsule=(parent,r,len,material,pos,scale=[1,1,1])=>addMesh(parent,new THREE.CapsuleGeometry(r,len,8,16),material,pos,scale);
+ // Smooth armored torso with layered chest plates
+ addCapsule(suit,.55,.68,red,[0,1.28,0],[1.12,1.18,.72]);
+ addMesh(suit,new THREE.SphereGeometry(.59,32,24),redLight,[0,1.58,-.12],[1.05,.67,.72]);
+ addMesh(suit,new THREE.BoxGeometry(.72,.12,.12),gold,[0,1.93,-.25]);
+ const chestShape=new THREE.Shape();chestShape.moveTo(-.43,.22);chestShape.lineTo(-.31,.48);chestShape.lineTo(0,.56);chestShape.lineTo(.31,.48);chestShape.lineTo(.43,.22);chestShape.lineTo(.27,-.28);chestShape.lineTo(0,-.38);chestShape.lineTo(-.27,-.28);chestShape.closePath();
+ const chestGeo=new THREE.ExtrudeGeometry(chestShape,{depth:.1,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035});
+ const chest=addMesh(suit,chestGeo,gold,[0,1.56,-.55]);chest.scale.set(.9,.9,1);
+ arcReactor=addMesh(suit,new THREE.CylinderGeometry(.19,.19,.075,48),glow,[0,1.56,-.68]);arcReactor.rotation.x=Math.PI/2;
+ const reactorRing=addMesh(suit,new THREE.TorusGeometry(.25,.025,10,48),gold,[0,1.56,-.72]);
+ // Neck and sculpted helmet
+ addCapsule(suit,.19,.22,dark,[0,2.12,0]);
+ helmet=new THREE.Group();suit.add(helmet);
+ addMesh(helmet,new THREE.SphereGeometry(.43,40,32),gold,[0,2.61,0],[.91,1.08,.88]);
+ addMesh(helmet,new THREE.SphereGeometry(.39,32,24),red,[0,2.65,-.055],[.94,1.02,.9]);
+ addMesh(helmet,new THREE.BoxGeometry(.69,.12,.12),gold,[0,2.47,-.34]);
+ const visor=addMesh(helmet,new THREE.BoxGeometry(.61,.075,.045),glow,[0,2.69,-.397]);
+ addMesh(helmet,new THREE.BoxGeometry(.16,.19,.09),gold,[-.36,2.58,-.23]);
+ addMesh(helmet,new THREE.BoxGeometry(.16,.19,.09),gold,[.36,2.58,-.23]);
+ // Shoulder shells, articulated arms, gauntlets and palms
  for(const side of [-1,1]){
-  addMesh(suit,new THREE.SphereGeometry(.34,16,12),gold,[side*.78,1.88,0],[1,.9,.9]);
-  const arm=new THREE.Group();arm.position.set(side*.9,1.35,0);suit.add(arm);
-  addMesh(arm,new THREE.CylinderGeometry(.2,.25,.82,10),red,[0,-.35,0],[1,1,.9]);
-  addMesh(arm,new THREE.CylinderGeometry(.25,.22,.32,10),gold,[0,-.78,-.02]);
-  addMesh(arm,new THREE.SphereGeometry(.23,14,12),dark,[0,-.98,-.08],[1,.7,1.2]);
-  const palm=addMesh(arm,new THREE.CircleGeometry(.14,24),glow,[0,-.99,-.29]);palm.rotation.x=0;
-  addMesh(suit,new THREE.CylinderGeometry(.28,.3,.82,10),red,[side*.36,.35,0],[1,1,.9]);
-  addMesh(suit,new THREE.SphereGeometry(.25,14,12),gold,[side*.36,-.1,0]);
-  addMesh(suit,new THREE.CylinderGeometry(.18,.2,.9,10),dark,[side*.36,-.75,0]);
-  addMesh(suit,new THREE.ConeGeometry(.2,.2,10),gold,[side*.36,-1.25,0]);
+  addMesh(suit,new THREE.SphereGeometry(.34,32,24),gold,[side*.69,1.83,0],[1.18,.86,.98]);
+  addMesh(suit,new THREE.SphereGeometry(.31,32,24),redLight,[side*.72,1.86,-.08],[1.12,.78,.92]);
+  const arm=new THREE.Group();arm.position.set(side*.82,1.42,0);suit.add(arm);
+  addCapsule(arm,.19,.48,red,[0,-.28,0],[1,1,.9]);
+  addMesh(arm,new THREE.SphereGeometry(.22,24,18),gold,[0,-.59,-.025],[1,.68,1]);
+  addCapsule(arm,.205,.38,redLight,[0,-.86,-.04],[1,.9,.88]);
+  addMesh(arm,new THREE.SphereGeometry(.2,24,18),dark,[0,-1.1,-.08],[1,.72,1.15]);
+  addMesh(arm,new THREE.TorusGeometry(.2,.035,10,32),gold,[0,-.98,-.09]);
+  const palm=addMesh(arm,new THREE.CircleGeometry(.145,32),glow,[0,-1.1,-.285]);palm.rotation.x=0;
+  // Finger-like armor ridges around the repulsor
+  for(let f=0;f<4;f++)addMesh(arm,new THREE.BoxGeometry(.055,.18,.07),gold,[-.12+f*.08,-1.22,-.22]);
+  // Hip, thigh, knee and shin armor
+  addCapsule(suit,.24,.5,red,[side*.34,.35,0],[1,1,.88]);
+  addMesh(suit,new THREE.SphereGeometry(.23,24,18),gold,[side*.34,-.02,-.04],[1,.62,1]);
+  addCapsule(suit,.17,.55,dark,[side*.34,-.62,0],[1,1,.9]);
+  addMesh(suit,new THREE.SphereGeometry(.21,24,18),redLight,[side*.34,-.91,-.07],[1,.7,1]);
+  addMesh(suit,new THREE.BoxGeometry(.38,.55,.42),red,[side*.34,-1.25,-.02]);
+  addMesh(suit,new THREE.BoxGeometry(.42,.13,.45),gold,[side*.34,-1.53,-.03]);
  }
- // backpack flight thrusters
- addMesh(suit,new THREE.BoxGeometry(.78,.85,.34),dark,[0,1.4,.48]);
- for(const side of [-1,1]){const t=addMesh(suit,new THREE.CylinderGeometry(.16,.22,.45,16),gold,[side*.27,.8,.5]);t.rotation.x=Math.PI/2;
-  const flame=addMesh(suit,new THREE.ConeGeometry(.13,.65,16),glow,[side*.27,.28,.5]);flame.rotation.x=Math.PI;flame.visible=false;thrusters.push({flame,side})}
+ // Back-mounted flight pack and glowing turbine nozzles
+ addMesh(suit,new THREE.BoxGeometry(.72,.82,.38),dark,[0,1.36,.48]);
+ addMesh(suit,new THREE.BoxGeometry(.82,.18,.4),gold,[0,1.72,.5]);
+ for(const side of [-1,1]){
+  const nozzle=addMesh(suit,new THREE.CylinderGeometry(.18,.25,.42,32),gold,[side*.24,.83,.5]);nozzle.rotation.x=Math.PI/2;
+  const inner=addMesh(suit,new THREE.CylinderGeometry(.12,.12,.05,32),glow,[side*.24,.83,.72]);inner.rotation.x=Math.PI/2;
+  const flame=addMesh(suit,new THREE.ConeGeometry(.16,.8,24),glow,[side*.24,.24,.5]);flame.rotation.x=Math.PI;flame.visible=false;thrusters.push({flame,side});
+ }
 }
 function makeCity(){
  scene.background=new THREE.Color(0x040b18);scene.fog=new THREE.Fog(0x071526,35,115);
@@ -114,10 +136,18 @@ function makeCity(){
  for(let i=0;i<28;i++){const p=addMesh(scene,new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0x5ecdf8}),[(Math.random()-.5)*80,2+Math.random()*15,-10-Math.random()*100]);}
 }
 function makeTarget(){
- const g=new THREE.Group();const core=addMesh(g,new THREE.IcosahedronGeometry(.65,2),mat(0xff563f,.35,.18,0xff2500));
- const ring=addMesh(g,new THREE.TorusGeometry(.95,.035,8,48),new THREE.MeshBasicMaterial({color:0xffa36a}));ring.rotation.x=Math.PI/2;
- const ring2=addMesh(g,new THREE.TorusGeometry(1.12,.018,8,48),new THREE.MeshBasicMaterial({color:0x6edfff}));ring2.rotation.y=Math.PI/2;
- g.userData={core,ring,ring2,alive:true,phase:Math.random()*6};scene.add(g);g.position.set((Math.random()-.5)*18,3+Math.random()*9,-18-Math.random()*45);orbs.push(g);
+ const g=new THREE.Group();
+ const shell=mat(0x273e50,.9,.2),orange=mat(0xff633f,.65,.2,0xff2700),light=new THREE.MeshBasicMaterial({color:0xffb16a});
+ addMesh(g,new THREE.SphereGeometry(.46,32,24),shell,[0,0,0],[1.2,.78,1]);
+ addMesh(g,new THREE.SphereGeometry(.2,24,18),orange,[0,0,-.42]);
+ for(const side of [-1,1]){
+  const pod=addMesh(g,new THREE.CapsuleGeometry(.09,.46,6,12),shell,[side*.7,0,0]);pod.rotation.z=Math.PI/2;
+  const lamp=addMesh(g,new THREE.SphereGeometry(.09,16,12),light,[side*.7,0,-.1]);
+ }
+ const ring=addMesh(g,new THREE.TorusGeometry(.82,.025,8,64),light,[0,0,0]);ring.rotation.x=Math.PI/2;
+ const ring2=addMesh(g,new THREE.TorusGeometry(.98,.018,8,64),new THREE.MeshBasicMaterial({color:0x65dfff}),[0,0,0]);ring2.rotation.y=Math.PI/2;
+ g.userData={ring,ring2,alive:true,phase:Math.random()*6};scene.add(g);
+ g.position.set((Math.random()-.5)*18,3+Math.random()*9,-18-Math.random()*45);orbs.push(g);
 }
 function init(){
  scene=new THREE.Scene();makeCity();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
